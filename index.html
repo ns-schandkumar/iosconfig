@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Opening Netskope Browser...</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            padding: 20px;
+        }
+        .card {
+            background: white;
+            border-radius: 16px;
+            padding: 40px;
+            max-width: 400px;
+            width: 100%;
+            text-align: center;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+        }
+        .logo {
+            width: 64px;
+            height: 64px;
+            margin: 0 auto 20px;
+            background: #667eea;
+            border-radius: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 32px;
+            font-weight: bold;
+        }
+        h1 {
+            font-size: 24px;
+            color: #333;
+            margin-bottom: 10px;
+        }
+        .status {
+            color: #666;
+            margin: 20px 0;
+            font-size: 16px;
+        }
+        .spinner {
+            width: 48px;
+            height: 48px;
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 20px auto;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        .button {
+            display: inline-block;
+            background: #667eea;
+            color: white;
+            padding: 12px 32px;
+            border-radius: 8px;
+            text-decoration: none;
+            font-weight: 600;
+            margin-top: 20px;
+            transition: all 0.3s;
+        }
+        .button:hover {
+            background: #5568d3;
+            transform: translateY(-2px);
+        }
+        .secondary-button {
+            background: #f0f0f0;
+            color: #333;
+            font-size: 14px;
+            padding: 10px 24px;
+            margin-top: 10px;
+        }
+        .instructions {
+            background: #f8f9fa;
+            border-radius: 8px;
+            padding: 20px;
+            margin-top: 20px;
+            text-align: left;
+            display: none;
+        }
+        .instructions h3 {
+            font-size: 16px;
+            margin-bottom: 10px;
+        }
+        .instructions ol {
+            padding-left: 20px;
+        }
+        .instructions li {
+            margin: 8px 0;
+            font-size: 14px;
+        }
+        .error {
+            color: #d32f2f;
+            background: #ffebee;
+            padding: 12px;
+            border-radius: 8px;
+            margin-top: 20px;
+            display: none;
+        }
+        #manualSection {
+            display: none;
+        }
+        code {
+            background: white;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 12px;
+            word-break: break-all;
+        }
+    </style>
+</head>
+<body>
+    <div class="card">
+        <div class="logo">N</div>
+        <h1>Opening Netskope Browser</h1>
+
+        <div id="loading">
+            <div class="spinner"></div>
+            <p class="status">Launching the app...</p>
+        </div>
+
+        <div id="manualSection">
+            <p class="status">Didn't open automatically?</p>
+            <a href="#" id="manualOpen" class="button">Open Netskope Browser</a>
+            <br>
+            <a href="#" id="showInstructions" class="secondary-button button">Show Manual Steps</a>
+        </div>
+
+        <div id="instructions" class="instructions">
+            <h3>Manual Setup:</h3>
+            <ol>
+                <li>If the app didn't open, tap the button above</li>
+                <li>Or copy this link and open it in Safari:
+                    <br><code id="customSchemeLink"></code>
+                    <br><button onclick="copyLink()" style="margin-top: 8px; padding: 6px 12px; background: #667eea; color: white; border: none; border-radius: 4px; cursor: pointer;">Copy Link</button>
+                </li>
+                <li>If you don't have the app installed, download it from the App Store</li>
+            </ol>
+        </div>
+
+        <div id="error" class="error">
+            <strong>⚠️ Invalid Configuration Link</strong>
+            <p style="margin-top: 8px; font-size: 14px;">
+                Please contact your IT administrator for a valid configuration link.
+            </p>
+        </div>
+    </div>
+
+    <script>
+        // Extract configuration key from URL
+        function getConfigKey() {
+            // Try query parameter: ?key=abc123
+            const urlParams = new URLSearchParams(window.location.search);
+            const keyFromQuery = urlParams.get('key');
+            if (keyFromQuery) {
+                return keyFromQuery;
+            }
+
+            // Try hash parameter: #abc123
+            if (window.location.hash) {
+                return window.location.hash.substring(1);
+            }
+
+            // Try path-based: /abc123
+            const pathParts = window.location.pathname.split('/');
+            const lastPart = pathParts[pathParts.length - 1];
+            if (lastPart && lastPart !== 'index.html' && lastPart.length > 10) {
+                return lastPart;
+            }
+
+            return null;
+        }
+
+        const configKey = getConfigKey();
+
+        if (!configKey || configKey.length < 10) {
+            // Invalid or missing key
+            document.getElementById('loading').style.display = 'none';
+            document.getElementById('error').style.display = 'block';
+            console.error('No valid configuration key found in URL');
+        } else {
+            // Valid key - proceed with redirect
+            const customSchemeUrl = `nsbrowser://iosconfig?key=${encodeURIComponent(configKey)}`;
+            document.getElementById('customSchemeLink').textContent = customSchemeUrl;
+            document.getElementById('manualOpen').href = customSchemeUrl;
+
+            console.log('Configuration key found:', configKey.substring(0, 16) + '...');
+            console.log('Will redirect to:', customSchemeUrl);
+
+            // Attempt automatic redirect after brief delay
+            let redirectAttempted = false;
+
+            function attemptRedirect() {
+                if (!redirectAttempted) {
+                    redirectAttempted = true;
+                    console.log('Attempting redirect to app...');
+                    window.location.href = customSchemeUrl;
+                }
+            }
+
+            // Try redirect after 800ms (let page load visually first)
+            setTimeout(attemptRedirect, 800);
+
+            // Show manual options after a few seconds
+            setTimeout(() => {
+                document.getElementById('loading').style.display = 'none';
+                document.getElementById('manualSection').style.display = 'block';
+            }, 3000);
+
+            // Show instructions handler
+            document.getElementById('showInstructions').addEventListener('click', (e) => {
+                e.preventDefault();
+                document.getElementById('instructions').style.display = 'block';
+            });
+        }
+
+        // Copy link function
+        function copyLink() {
+            const text = document.getElementById('customSchemeLink').textContent;
+            navigator.clipboard.writeText(text).then(() => {
+                const btn = event.target;
+                const originalText = btn.textContent;
+                btn.textContent = '✓ Copied!';
+                btn.style.background = '#4caf50';
+                setTimeout(() => {
+                    btn.textContent = originalText;
+                    btn.style.background = '#667eea';
+                }, 2000);
+            }).catch(err => {
+                console.error('Failed to copy:', err);
+                // Fallback for older browsers
+                alert('Link copied! Paste it in Safari.');
+            });
+        }
+
+        // Detect if user comes back (app didn't open)
+        let wasHidden = false;
+        document.addEventListener('visibilitychange', () => {
+            if (document.hidden) {
+                wasHidden = true;
+            } else if (wasHidden) {
+                // User came back - app might not be installed
+                document.getElementById('loading').style.display = 'none';
+                document.getElementById('manualSection').style.display = 'block';
+                document.getElementById('instructions').style.display = 'block';
+            }
+        });
+    </script>
+</body>
+</html>
